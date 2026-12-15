@@ -1,0 +1,12 @@
+{
+  "name": "ingenieria-hernandez-clasificados-online",
+  "version": "1.0.0",
+  "description": "Portal de avisos clasificados Ingeniería Hernández con Gemini y OpenRouter",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
