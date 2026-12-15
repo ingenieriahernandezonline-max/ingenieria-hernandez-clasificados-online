@@ -1,0 +1,12 @@
+{
+  "actualizado": "2026-12-15",
+  "avisos": [
+    {
+      "id": 1,
+      "activo": true,
+      "categoria": "general",
+      "titulo": "Primer aviso de prueba",
+      "mensaje": "Escribe aquí el texto o promoción principal."
+    }
+  ]
+}
