@@ -3,62 +3,857 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Clasificados Colombia - Multiavisos</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Ingeniería Hernández — Avisos Clasificados Online</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #16202a;
+      --muted: #556270;
+      --brand: #0f52ba;
+      --brand-dark: #09377d;
+      --accent: #138a36;
+      --border: #d9e1ea;
+      --soft: #eef3fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+      color: #fff;
+      padding: 18px 0;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .topbar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: #dbe8ff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-decoration: none;
+      min-height: 44px;
+    }
+
+    .btn-primary {
+      background: #ff9800;
+      color: #111;
+    }
+
+    .btn-primary:hover {
+      background: #f58a00;
+    }
+
+    .btn-whatsapp {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-whatsapp:hover {
+      background: #0e6d29;
+    }
+
+    .btn-secundario {
+      background: var(--soft);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .btn-ia {
+      background: #23395d;
+      color: #fff;
+    }
+
+    main {
+      padding: 20px 0 48px;
+    }
+
+    .filtros-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #c5d0dc;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      background: #fff;
+      color: var(--ink);
+      min-height: 44px;
+    }
+
+    .bloque-guia {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 22px;
+    }
+
+    .bloque-guia h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+    }
+
+    .guia-ayuda {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .categorias-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 12px;
+    }
+
+    details.cat-ventanita {
+      background: #f9fbfe;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    details.cat-ventanita[open] {
+      border-color: var(--brand);
+      background: #f2f7ff;
+    }
+
+    details.cat-ventanita summary {
+      list-style: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 36px;
+    }
+
+    details.cat-ventanita summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .badge-abrir {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--brand);
+      background: #e3efff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .cat-cuerpo {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd6e2;
+      font-size: 0.9rem;
+    }
+
+    .cat-cuerpo p {
+      margin: 0 0 8px;
+    }
+
+    .subcats-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+
+    .chip {
+      background: #fff;
+      border: 1px solid #c5d3e3;
+      color: #1e3554;
+      font-size: 0.8rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .cat-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-mini {
+      padding: 7px 11px;
+      min-height: 36px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
+    .encabezado-resultados {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .encabezado-resultados h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    #contadorAvisos {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .grid-avisos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .aviso-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(16, 24, 40, 0.05);
+    }
+
+    .aviso-img-box {
+      width: 100%;
+      height: 190px;
+      background: #e9eff6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .aviso-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sin-foto {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .aviso-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .aviso-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    .tag-cat {
+      background: #e5f0ff;
+      color: var(--brand-dark);
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .tag-ciudad {
+      background: #eef2f6;
+      color: #344054;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .aviso-titulo {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .aviso-precio {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.98rem;
+    }
+
+    .aviso-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      flex: 1;
+    }
+
+    .aviso-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #edf1f6;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .creador-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .creador-box h2 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .span-full {
+      grid-column: 1 / -1;
+    }
+
+    .foto-panel {
+      background: #f8fafc;
+      border: 1px dashed #9fb3c8;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .vista-previa-foto {
+      margin-top: 10px;
+      max-width: 280px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .vista-previa-foto img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .estado-msg {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .acciones-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <div>
-        <h1>Clasificados Colombia</h1>
-        <p class="subtitle">Portal de avisos clasificados: celulares, antenas, 5G, vehículos, servicios y más</p>
+        <h1>Ingeniería Hernández — Avisos Clasificados</h1>
+        <p class="subtitle">Celulares, tablets, 5G, Starlink, vehículos, servicios y más en Colombia</p>
       </div>
-      <a class="btn btn-primary" href="#publicar">Publicar aviso</a>
+      <a class="btn btn-primary" href="#publicar">+ Publicar aviso con foto</a>
     </div>
   </header>
 
   <main class="container">
     <section class="filtros-panel">
-      <input type="text" id="buscarTexto" placeholder="Buscar por título, marca, ciudad o detalle..." />
+      <input type="text" id="buscarTexto" placeholder="Buscar celular, tablet, 5G, repuesto o servicio..." />
       <select id="filtroCategoria">
         <option value="todas">Todas las categorías</option>
       </select>
-      <input type="text" id="filtroCiudad" placeholder="Ciudad (ej. Medellín, Bogotá...)" />
-      <button type="button" id="btnLimpiar" class="btn btn-secundario">Limpiar</button>
+      <input type="text" id="filtroCiudad" placeholder="Ciudad (ej. Medellín, Bogotá, Cali...)" />
+      <button type="button" id="btnLimpiar" class="btn btn-secundario">Limpiar filtros</button>
     </section>
 
-    <section class="categorias-barra" id="listaCategorias"></section>
+    <section class="bloque-guia">
+      <h2>Guía de categorías estilo Locanto (toca para abrir)</h2>
+      <p class="guia-ayuda">
+        Toca cualquier categoría en tu celular o tablet para desplegar su ventanita y ver <strong>qué se publica ahí</strong> y <strong>por qué elegirla</strong>.
+      </p>
+      <div id="listaCategorias" class="categorias-grid"></div>
+    </section>
 
     <section>
       <div class="encabezado-resultados">
-        <h2 id="tituloSeccion">Avisos disponibles</h2>
-        <span id="contadorAvisos">Cargando...</span>
+        <h2 id="tituloSeccion">Avisos clasificados publicados</h2>
+        <span id="contadorAvisos">Cargando avisos...</span>
       </div>
       <div id="gridAvisos" class="grid-avisos"></div>
     </section>
 
     <section id="publicar" class="creador-box">
-      <h2>Generador rápido de aviso para <code>datavisos.json</code></h2>
-      <p>Llena los campos y copia el bloque listo para pegar dentro de <code>"avisos"</code> en tu archivo JSON.</p>
+      <h2>Publicar un aviso clasificado</h2>
+      <p class="guia-ayuda">
+        Completa los datos, elige la categoría y sube tu foto desde el celular, tablet o PC (o pega un enlace de imagen). También puedes pedirle a la IA que redacte el título y la descripción.
+      </p>
+
       <form id="formAviso" class="form-grid">
-        <input type="text" id="inpTitulo" placeholder="Título del aviso" required />
-        <select id="inpCategoria"></select>
-        <input type="text" id="inpSubcategoria" placeholder="Subcategoría (ej. Routers 5G, Motos)" />
-        <input type="number" id="inpPrecio" placeholder="Precio en COP (0 = Consultar)" min="0" value="0" />
-        <select id="inpCondicion">
-          <option value="Nuevo">Nuevo</option>
-          <option value="Usado">Usado</option>
-          <option value="Servicio">Servicio</option>
-        </select>
-        <input type="text" id="inpCiudad" placeholder="Ciudad" value="Medellín" />
-        <input type="text" id="inpWhatsapp" placeholder="WhatsApp (ej. 573504330218)" value="573504330218" />
-        <textarea id="inpDescripcion" rows="3" placeholder="Descripción detallada del aviso..." required></textarea>
-        <button type="submit" class="btn btn-primary">Generar bloque JSON</button>
+        <div>
+          <label for="inpTitulo"><strong>Título del aviso *</strong></label>
+          <input type="text" id="inpTitulo" placeholder="Ej. Samsung Galaxy / Tablet en venta o Router 5G" required />
+        </div>
+
+        <div>
+          <label for="inpCategoria"><strong>Categoría estilo Locanto *</strong></label>
+          <select id="inpCategoria" required></select>
+        </div>
+
+        <div>
+          <label for="inpSubcategoria"><strong>Subcategoría o equipo</strong></label>
+          <input type="text" id="inpSubcategoria" placeholder="Ej. Celulares, Tablets, Routers 5G, Repuestos" />
+        </div>
+
+        <div>
+          <label for="inpPrecio"><strong>Precio en COP (0 = Consultar)</strong></label>
+          <input type="number" id="inpPrecio" placeholder="0" min="0" value="0" />
+        </div>
+
+        <div>
+          <label for="inpCondicion"><strong>Estado / Condición</strong></label>
+          <select id="inpCondicion">
+            <option value="Nuevo">Nuevo</option>
+            <option value="Usado">Usado</option>
+            <option value="Servicio">Servicio</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="inpCiudad"><strong>Ciudad o municipio</strong></label>
+          <input type="text" id="inpCiudad" placeholder="Medellín" value="Medellín" />
+        </div>
+
+        <div class="span-full">
+          <label for="inpWhatsapp"><strong>WhatsApp de contacto</strong></label>
+          <input type="text" id="inpWhatsapp" placeholder="573504330218" value="573504330218" />
+        </div>
+
+        <div class="span-full foto-panel">
+          <label for="inpArchivoFoto"><strong>Foto del aviso (subir desde celular, tablet o PC)</strong></label>
+          <input type="file" id="inpArchivoFoto" accept="image/*" />
+          <div style="margin-top: 10px;">
+            <label for="inpUrlFoto"><strong>O pega aquí un enlace directo de imagen (URL)</strong></label>
+            <input type="url" id="inpUrlFoto" placeholder="https://..." />
+          </div>
+          <div id="boxVistaPrevia" class="vista-previa-foto">
+            <img id="imgVistaPrevia" alt="Vista previa del aviso" />
+          </div>
+        </div>
+
+        <div class="span-full">
+          <label for="inpDescripcion"><strong>Descripción del aviso *</strong></label>
+          <textarea id="inpDescripcion" rows="3" placeholder="Describe características, estado, entrega o servicio..." required></textarea>
+        </div>
+
+        <div class="span-full acciones-form">
+          <button type="submit" class="btn btn-primary">Publicar aviso en el tablón</button>
+          <button type="button" id="btnRedactarIA" class="btn btn-ia">Redactar con IA (Gemini)</button>
+        </div>
+
+        <div id="estadoPublicacion" class="span-full estado-msg"></div>
       </form>
-      <pre id="salidaJson" class="codigo-salida">// Aquí aparecerá tu bloque JSON listo para copiar</pre>
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script>
+    const buscarTexto = document.getElementById("buscarTexto");
+    const filtroCategoria = document.getElementById("filtroCategoria");
+    const filtroCiudad = document.getElementById("filtroCiudad");
+    const btnLimpiar = document.getElementById("btnLimpiar");
+    const listaCategorias = document.getElementById("listaCategorias");
+    const inpCategoria = document.getElementById("inpCategoria");
+    const gridAvisos = document.getElementById("gridAvisos");
+    const contadorAvisos = document.getElementById("contadorAvisos");
+    const formAviso = document.getElementById("formAviso");
+    const inpArchivoFoto = document.getElementById("inpArchivoFoto");
+    const inpUrlFoto = document.getElementById("inpUrlFoto");
+    const boxVistaPrevia = document.getElementById("boxVistaPrevia");
+    const imgVistaPrevia = document.getElementById("imgVistaPrevia");
+    const estadoPublicacion = document.getElementById("estadoPublicacion");
+    const btnRedactarIA = document.getElementById("btnRedactarIA");
+
+    let imagenActualDataUrl = "";
+    let imagenBase64Pura = "";
+    let mimeTypeActual = "";
+    let categoriasCargadas = [];
+
+    function mostrarVistaPrevia(src) {
+      if (src) {
+        imgVistaPrevia.src = src;
+        boxVistaPrevia.style.display = "block";
+      } else {
+        imgVistaPrevia.removeAttribute("src");
+        boxVistaPrevia.style.display = "none";
+      }
+    }
+
+    function comprimirImagenArchivo(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 900;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+            resolve({
+              dataUrl,
+              base64: dataUrl.split(",")[1] || "",
+              mimeType: "image/jpeg"
+            });
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    inpArchivoFoto.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const comprimida = await comprimirImagenArchivo(file);
+        imagenActualDataUrl = comprimida.dataUrl;
+        imagenBase64Pura = comprimida.base64;
+        mimeTypeActual = comprimida.mimeType;
+        inpUrlFoto.value = "";
+        mostrarVistaPrevia(imagenActualDataUrl);
+      } catch {
+        estadoPublicacion.textContent = "No se pudo procesar la foto seleccionada.";
+      }
+    });
+
+    inpUrlFoto.addEventListener("input", () => {
+      const url = inpUrlFoto.value.trim();
+      if (url) {
+        inpArchivoFoto.value = "";
+        imagenBase64Pura = "";
+        mimeTypeActual = "";
+        imagenActualDataUrl = url;
+        mostrarVistaPrevia(url);
+      } else if (!imagenBase64Pura) {
+        imagenActualDataUrl = "";
+        mostrarVistaPrevia("");
+      }
+    });
+
+    function renderCategorias(categorias) {
+      categoriasCargadas = categorias;
+      filtroCategoria.innerHTML = `<option value="todas">Todas las categorías</option>`;
+      inpCategoria.innerHTML = "";
+      listaCategorias.innerHTML = "";
+
+      categorias.forEach((cat) => {
+        const optFiltro = document.createElement("option");
+        optFiltro.value = cat.nombre;
+        optFiltro.textContent = cat.nombre;
+        filtroCategoria.appendChild(optFiltro);
+
+        const optForm = document.createElement("option");
+        optForm.value = cat.nombre;
+        optForm.textContent = cat.nombre;
+        inpCategoria.appendChild(optForm);
+
+        const details = document.createElement("details");
+        details.className = "cat-ventanita";
+
+        const chipsHtml = (cat.subcategorias || [])
+          .map((sub) => `<span class="chip">${sub}</span>`)
+          .join("");
+
+        details.innerHTML = `
+          <summary>
+            <span>${cat.nombre}</span>
+            <span class="badge-abrir">Ver qué va y por qué</span>
+          </summary>
+          <div class="cat-cuerpo">
+            <p><strong>¿Qué categorías se ponen aquí?</strong> ${cat.queIncluye}</p>
+            <div class="subcats-chips">${chipsHtml}</div>
+            <p><strong>¿Por qué elegir esta categoría?</strong> ${cat.porQue}</p>
+            <div class="cat-acciones">
+              <button type="button" class="btn btn-secundario btn-mini" data-filtrar-cat="${cat.nombre}">Filtrar avisos</button>
+              <a href="#publicar" class="btn btn-primary btn-mini" data-elegir-cat="${cat.nombre}">Publicar aquí</a>
+            </div>
+          </div>
+        `;
+
+        details.querySelector("[data-filtrar-cat]")?.addEventListener("click", () => {
+          filtroCategoria.value = cat.nombre;
+          cargarAvisos();
+        });
+
+        details.querySelector("[data-elegir-cat]")?.addEventListener("click", () => {
+          inpCategoria.value = cat.nombre;
+        });
+
+        listaCategorias.appendChild(details);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAvisos(avisos) {
+      gridAvisos.innerHTML = "";
+      contadorAvisos.textContent = `${avisos.length} aviso(s) encontrado(s)`;
+
+      if (!avisos.length) {
+        gridAvisos.innerHTML = `<div class="creador-box">No hay avisos con ese filtro. Publica el primero arriba o limpia los filtros.</div>`;
+        return;
+      }
+
+      avisos.forEach((aviso) => {
+        const telLimpio = String(aviso.telefono || "573504330218").replace(/[^\d]/g, "");
+        const telWa = telLimpio.startsWith("57") ? telLimpio : `57${telLimpio}`;
+        const textoWa = encodeURIComponent(`Hola, vi tu aviso "${aviso.titulo}" en Ingeniería Hernández Clasificados.`);
+
+        const card = document.createElement("article");
+        card.className = "aviso-card";
+
+        const imgBlock = aviso.imagen
+          ? `<img src="${escapeHtml(aviso.imagen)}" alt="${escapeHtml(aviso.titulo)}" loading="lazy" />`
+          : `<div class="sin-foto">Sin foto adjunta</div>`;
+
+        card.innerHTML = `
+          <div class="aviso-img-box">${imgBlock}</div>
+          <div class="aviso-body">
+            <div class="aviso-meta">
+              <span class="tag-cat">${escapeHtml(aviso.categoria)}</span>
+              <span class="tag-ciudad">${escapeHtml(aviso.ciudad || "Colombia")}</span>
+            </div>
+            <h3 class="aviso-titulo">${escapeHtml(aviso.titulo)}</h3>
+            <div class="aviso-precio">${escapeHtml(aviso.precioTexto || "Consultar precio")}</div>
+            <p class="aviso-desc">${escapeHtml(aviso.descripcion)}</p>
+            <div class="aviso-footer">
+              <span>${escapeHtml(aviso.condicion || "Disponible")} · ${escapeHtml(aviso.fecha || "")}</span>
+              <a class="btn btn-whatsapp btn-mini" href="https://wa.me/${telWa}?text=${textoWa}" target="_blank" rel="noopener">WhatsApp</a>
+            </div>
+          </div>
+        `;
+
+        gridAvisos.appendChild(card);
+      });
+    }
+
+    async function cargarCategorias() {
+      try {
+        const res = await fetch("/api/categorias");
+        const data = await res.json();
+        if (Array.isArray(data.categorias)) {
+          renderCategorias(data.categorias);
+        }
+      } catch (err) {
+        console.error("Error cargando categorías:", err);
+      }
+    }
+
+    async function cargarAvisos() {
+      const params = new URLSearchParams();
+      if (filtroCategoria.value && filtroCategoria.value !== "todas") {
+        params.set("categoria", filtroCategoria.value);
+      }
+      if (filtroCiudad.value.trim()) {
+        params.set("ciudad", filtroCiudad.value.trim());
+      }
+      if (buscarTexto.value.trim()) {
+        params.set("q", buscarTexto.value.trim());
+      }
+
+      try {
+        const res = await fetch(`/api/avisos?${params.toString()}`);
+        const data = await res.json();
+        renderAvisos(Array.isArray(data.avisos) ? data.avisos : []);
+      } catch (err) {
+        contadorAvisos.textContent = "Error cargando avisos";
+        console.error(err);
+      }
+    }
+
+    btnRedactarIA.addEventListener("click", async () => {
+      const idea = document.getElementById("inpDescripcion").value.trim() ||
+        document.getElementById("inpTitulo").value.trim();
+
+      if (!idea && !imagenBase64Pura) {
+        estadoPublicacion.textContent = "Sube una foto o escribe una idea en el título/descripción para que la IA redacte.";
+        return;
+      }
+
+      estadoPublicacion.textContent = "Redactando aviso con Gemini...";
+      try {
+        const res = await fetch("/api/redactar-aviso", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            idea,
+            categoria: inpCategoria.value,
+            condicion: document.getElementById("inpCondicion").value,
+            ciudad: document.getElementById("inpCiudad").value || "Medellín",
+            precio: document.getElementById("inpPrecio").value || 0,
+            imagenBase64: imagenBase64Pura,
+            mimeType: mimeTypeActual
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          estadoPublicacion.textContent = data.error || "No se pudo redactar con IA.";
+          return;
+        }
+        if (data.resultado?.titulo) {
+          document.getElementById("inpTitulo").value = data.resultado.titulo;
+        }
+        if (data.resultado?.subcategoria) {
+          document.getElementById("inpSubcategoria").value = data.resultado.subcategoria;
+        }
+        if (data.resultado?.descripcion) {
+          document.getElementById("inpDescripcion").value = data.resultado.descripcion;
+        }
+        estadoPublicacion.textContent = "Listo: Gemini redactó el aviso. Revisa y toca 'Publicar aviso en el tablón'.";
+      } catch {
+        estadoPublicacion.textContent = "Error al conectar con el servicio de redacción.";
+      }
+    });
+
+    formAviso.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      estadoPublicacion.textContent = "Publicando aviso...";
+
+      const payload = {
+        titulo: document.getElementById("inpTitulo").value.trim(),
+        categoria: inpCategoria.value,
+        subcategoria: document.getElementById("inpSubcategoria").value.trim(),
+        precio: document.getElementById("inpPrecio").value,
+        condicion: document.getElementById("inpCondicion").value,
+        ciudad: document.getElementById("inpCiudad").value.trim() || "Medellín",
+        telefono: document.getElementById("inpWhatsapp").value.trim() || "3504330218",
+        descripcion: document.getElementById("inpDescripcion").value.trim(),
+        imagen: imagenActualDataUrl
+      };
+
+      try {
+        const res = await fetch("/api/avisos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          estadoPublicacion.textContent = data.error || "No se pudo publicar el aviso.";
+          return;
+        }
+
+        formAviso.reset();
+        document.getElementById("inpCiudad").value = "Medellín";
+        document.getElementById("inpWhatsapp").value = "573504330218";
+        imagenActualDataUrl = "";
+        imagenBase64Pura = "";
+        mimeTypeActual = "";
+        mostrarVistaPrevia("");
+        estadoPublicacion.textContent = "Aviso publicado con éxito en el tablón.";
+        await cargarAvisos();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch {
+        estadoPublicacion.textContent = "Error de red al guardar el aviso.";
+      }
+    });
+
+    buscarTexto.addEventListener("input", cargarAvisos);
+    filtroCategoria.addEventListener("change", cargarAvisos);
+    filtroCiudad.addEventListener("input", cargarAvisos);
+    btnLimpiar.addEventListener("click", () => {
+      buscarTexto.value = "";
+      filtroCategoria.value = "todas";
+      filtroCiudad.value = "";
+      cargarAvisos();
+    });
+
+    (async () => {
+      await cargarCategorias();
+      await cargarAvisos();
+    })();
+  </script>
 </body>
 </html>
