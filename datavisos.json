@@ -1,12 +1,74 @@
 {
+  "sitio": "Clasificados Colombia",
   "actualizado": "2026-12-15",
+  "categorias": [
+    { "slug": "celulares-telefonia", "nombre": "Celulares y Telefonía" },
+    { "slug": "internet-antenas-redes", "nombre": "Internet, Antenas y Redes" },
+    { "slug": "computadores-tecnologia", "nombre": "Computadores y Tecnología" },
+    { "slug": "vehiculos-motos", "nombre": "Vehículos y Motos" },
+    { "slug": "repuestos-accesorios", "nombre": "Repuestos y Accesorios" },
+    { "slug": "inmuebles-arriendos", "nombre": "Inmuebles y Arriendos" },
+    { "slug": "servicios-tecnicos", "nombre": "Servicios Técnicos y Profesionales" },
+    { "slug": "empleos-negocios", "nombre": "Empleos y Negocios" },
+    { "slug": "hogar-electrodomesticos", "nombre": "Hogar y Electrodomésticos" },
+    { "slug": "salud-belleza", "nombre": "Salud y Bienestar" },
+    { "slug": "ropa-calzado", "nombre": "Ropa, Calzado y Accesorios" },
+    { "slug": "otros-clasificados", "nombre": "Otros Clasificados" }
+  ],
   "avisos": [
     {
       "id": 1,
       "activo": true,
-      "categoria": "general",
-      "titulo": "Primer aviso de prueba",
-      "mensaje": "Escribe aquí el texto o promoción principal."
+      "destacado": true,
+      "categoria": "internet-antenas-redes",
+      "subcategoria": "Módems y Routers 5G",
+      "titulo": "Router Módem 5G Libre Multioperador + Bono Datos",
+      "descripcion": "Módem 5G libre para todos los operadores en Colombia, alta velocidad residencial y portátil. Envíos a todo el país.",
+      "precio": 0,
+      "moneda": "COP",
+      "negociable": true,
+      "condicion": "Nuevo",
+      "ciudad": "Medellín",
+      "departamento": "Antioquia",
+      "whatsapp": "573504330218",
+      "imagen": "",
+      "fecha_publicacion": "2026-12-15"
+    },
+    {
+      "id": 2,
+      "activo": true,
+      "destacado": true,
+      "categoria": "servicios-tecnicos",
+      "subcategoria": "Soporte Starlink y Telecomunicaciones",
+      "titulo": "Activación, Optimización y Soporte Técnico Starlink Colombia",
+      "descripcion": "Configuración avanzada, activación remota o presencial y optimización de señal Starlink en Medellín y toda Colombia.",
+      "precio": 0,
+      "moneda": "COP",
+      "negociable": true,
+      "condicion": "Servicio",
+      "ciudad": "Medellín",
+      "departamento": "Antioquia",
+      "whatsapp": "573504330218",
+      "imagen": "",
+      "fecha_publicacion": "2026-12-15"
+    },
+    {
+      "id": 3,
+      "activo": true,
+      "destacado": false,
+      "categoria": "celulares-telefonia",
+      "subcategoria": "Smartphones",
+      "titulo": "Ejemplo: Celular Samsung Galaxy 5G Libre",
+      "descripcion": "Equipo libre de fábrica, doble SIM, perfecto estado. Entrega inmediata o envío asegurado.",
+      "precio": 850000,
+      "moneda": "COP",
+      "negociable": true,
+      "condicion": "Usado",
+      "ciudad": "Medellín",
+      "departamento": "Antioquia",
+      "whatsapp": "573504330218",
+      "imagen": "",
+      "fecha_publicacion": "2026-12-15"
     }
   ]
 }
