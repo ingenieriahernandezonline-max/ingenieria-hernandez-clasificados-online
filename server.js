@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: "25mb" }));
 app.use(express.static(path.join(__dirname)));
 
-const ARCHIVO_AVISOS = process.env.AVISOS_FILE || "/tmp/avisos_publicados.json";
+const ARCHIVO_AVISOS = process.env.AVISOS_FILE || "/tmp/avisos_v2.json";
 
 // Catálogo de categorías estilo Locanto con guía desplegable ("qué categorías" y "por qué")
 const CATEGORIAS_LOCANTO = [
@@ -116,10 +116,43 @@ const CATEGORIAS_LOCANTO = [
   }
 ];
 
+// Las 4 fotos de la raíz del repositorio en orden invertido (4 -> 1 y 1 -> 4)
 const AVISOS_INICIALES = [
   {
-    id: "aviso-celulares-tablets-1",
-    titulo: "Celulares y Tablets en Venta y Revisión Técnica — Atención Directa",
+    id: "aviso-destacado-1",
+    titulo: "Activación, Optimización y Soporte Técnico Starlink en Colombia",
+    categoria: "Internet 5G, Módems y Starlink",
+    subcategoria: "Antenas Starlink Mini y V4",
+    condicion: "Nuevo / Servicio",
+    ciudad: "Medellín",
+    ubicacionValidada: "Medellín, Antioquia, Colombia",
+    precioTexto: "Consultar plan y kit",
+    descripcion:
+      "Activación, optimización y soporte técnico para Starlink Mini y V4 en Medellín y toda Colombia. Atención directa por Ingeniería Hernández.",
+    imagen: "/1797364589941.jpg",
+    telefono: "3504330218",
+    hashtags: ["#StarlinkColombia", "#Medellin", "#Conectividad", "#IngenieriaHernandez"],
+    fecha: "2026-12-15"
+  },
+  {
+    id: "aviso-destacado-2",
+    titulo: "Router 5G Desbloqueado Multibanda + Datos Móviles en Colombia",
+    categoria: "Internet 5G, Módems y Starlink",
+    subcategoria: "Routers y módems 5G desbloqueados",
+    condicion: "Nuevo",
+    ciudad: "Medellín",
+    ubicacionValidada: "Medellín, Antioquia, Colombia",
+    precioTexto: "Consultar disponibilidad",
+    descripcion:
+      "Módems 5G/4G LTE desbloqueados compatibles con operadores en Colombia, ideales para hogar, finca o transporte con envío nacional.",
+    imagen: "/1797364572744.jpg",
+    telefono: "3504330218",
+    hashtags: ["#Internet5G", "#Router5G", "#Colombia", "#Medellin"],
+    fecha: "2026-12-15"
+  },
+  {
+    id: "aviso-destacado-3",
+    titulo: "Celulares, Tablets y Equipos Móviles — Venta y Revisión Técnica",
     categoria: "Compraventa: Celulares, Tablets y Tecnología",
     subcategoria: "Celulares y Smartphones / Tablets",
     condicion: "Disponible",
@@ -127,26 +160,26 @@ const AVISOS_INICIALES = [
     ubicacionValidada: "Medellín, Antioquia, Colombia",
     precioTexto: "Consultar modelo",
     descripcion:
-      "Opciones y soporte en celulares y tablets para uso diario, trabajo o estudio. Consulta disponibilidad y entrega en Medellín y envíos.",
-    imagen: "",
+      "Opciones y soporte en celulares y tablets para trabajo, estudio o uso diario. Consulta disponibilidad y entrega directa.",
+    imagen: "/1797364583225.jpg",
     telefono: "3504330218",
     hashtags: ["#Celulares", "#Tablets", "#Medellin", "#Tecnologia"],
     fecha: "2026-12-15"
   },
   {
-    id: "aviso-5g-starlink-1",
-    titulo: "Internet 5G y Starlink en Colombia — Activación y Soporte Técnico",
-    categoria: "Internet 5G, Módems y Starlink",
-    subcategoria: "Routers 5G y Starlink Mini / V4",
-    condicion: "Nuevo / Servicio",
+    id: "aviso-destacado-4",
+    titulo: "Servicios Técnicos, Repuestos y Soluciones en Colombia",
+    categoria: "Servicios Técnicos y Profesionales",
+    subcategoria: "Soporte técnico en sistemas y redes",
+    condicion: "Servicio",
     ciudad: "Medellín",
     ubicacionValidada: "Medellín, Antioquia, Colombia",
-    precioTexto: "Consultar plan",
+    precioTexto: "Consultar servicio",
     descripcion:
-      "Equipos 5G desbloqueados, datos móviles y activación/optimización Starlink en Colombia. Contacto directo por WhatsApp.",
-    imagen: "",
+      "Soporte técnico en sistemas, redes, conectividad y asesoría comercial en Medellín y toda Colombia. Contacto directo por WhatsApp.",
+    imagen: "/1797364564638.jpg",
     telefono: "3504330218",
-    hashtags: ["#StarlinkColombia", "#Internet5G", "#Medellin", "#IngenieriaHernandez"],
+    hashtags: ["#ServiciosTecnicos", "#Colombia", "#Medellin", "#IngenieriaHernandez"],
     fecha: "2026-12-15"
   }
 ];
@@ -159,7 +192,7 @@ function leerAvisos() {
     }
     const contenido = fs.readFileSync(ARCHIVO_AVISOS, "utf8");
     const parsed = JSON.parse(contenido);
-    return Array.isArray(parsed) ? parsed : [...AVISOS_INICIALES];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...AVISOS_INICIALES];
   } catch (err) {
     console.warn("No se pudo leer el archivo de avisos, usando iniciales:", err.message);
     return [...AVISOS_INICIALES];
@@ -451,4 +484,3 @@ app.listen(PORT, () => {
     `Servidor Ingeniería Hernández Clasificados Online activo en puerto ${PORT}`
   );
 });
-
