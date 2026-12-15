@@ -8,6 +8,7 @@ const PORT = process.env.PORT || 3000;
 // Variables de entorno en Render:
 // GEMINI_API_KEY
 // OPENROUTESERVICE_API_KEY (opcional)
+// RENDER_EXTERNAL_URL (opcional, si quieres forzar la URL pública)
 
 app.use(express.json({ limit: "25mb" }));
 app.use(express.static(path.join(__dirname)));
@@ -479,8 +480,26 @@ app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
+function iniciarRelojMantenerVivo() {
+  const intervaloMs = 10 * 60 * 1000; // Cada 10 minutos
+  const urlObjetivo =
+    process.env.RENDER_EXTERNAL_URL ||
+    process.env.KEEP_ALIVE_URL ||
+    `[http://127.0.0.1](http://127.0.0.1):${PORT}/api/categorias`;
+
+  setInterval(async () => {
+    try {
+      const resp = await fetch(urlObjetivo);
+      console.log(`[Reloj keep-alive] Ping a ${urlObjetivo} -> estado ${resp.status}`);
+    } catch (err) {
+      console.warn(`[Reloj keep-alive] Error en ping a ${urlObjetivo}:`, err.message);
+    }
+  }, intervaloMs);
+}
+
 app.listen(PORT, () => {
   console.log(
     `Servidor Ingeniería Hernández Clasificados Online activo en puerto ${PORT}`
   );
+  iniciarRelojMantenerVivo();
 });
