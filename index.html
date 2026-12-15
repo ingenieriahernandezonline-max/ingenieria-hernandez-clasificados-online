@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clasificados Colombia - Multiavisos</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Clasificados Colombia</h1>
+        <p class="subtitle">Portal de avisos clasificados: celulares, antenas, 5G, vehículos, servicios y más</p>
+      </div>
+      <a class="btn btn-primary" href="#publicar">Publicar aviso</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filtros-panel">
+      <input type="text" id="buscarTexto" placeholder="Buscar por título, marca, ciudad o detalle..." />
+      <select id="filtroCategoria">
+        <option value="todas">Todas las categorías</option>
+      </select>
+      <input type="text" id="filtroCiudad" placeholder="Ciudad (ej. Medellín, Bogotá...)" />
+      <button type="button" id="btnLimpiar" class="btn btn-secundario">Limpiar</button>
+    </section>
+
+    <section class="categorias-barra" id="listaCategorias"></section>
+
+    <section>
+      <div class="encabezado-resultados">
+        <h2 id="tituloSeccion">Avisos disponibles</h2>
+        <span id="contadorAvisos">Cargando...</span>
+      </div>
+      <div id="gridAvisos" class="grid-avisos"></div>
+    </section>
+
+    <section id="publicar" class="creador-box">
+      <h2>Generador rápido de aviso para <code>datavisos.json</code></h2>
+      <p>Llena los campos y copia el bloque listo para pegar dentro de <code>"avisos"</code> en tu archivo JSON.</p>
+      <form id="formAviso" class="form-grid">
+        <input type="text" id="inpTitulo" placeholder="Título del aviso" required />
+        <select id="inpCategoria"></select>
+        <input type="text" id="inpSubcategoria" placeholder="Subcategoría (ej. Routers 5G, Motos)" />
+        <input type="number" id="inpPrecio" placeholder="Precio en COP (0 = Consultar)" min="0" value="0" />
+        <select id="inpCondicion">
+          <option value="Nuevo">Nuevo</option>
+          <option value="Usado">Usado</option>
+          <option value="Servicio">Servicio</option>
+        </select>
+        <input type="text" id="inpCiudad" placeholder="Ciudad" value="Medellín" />
+        <input type="text" id="inpWhatsapp" placeholder="WhatsApp (ej. 573504330218)" value="573504330218" />
+        <textarea id="inpDescripcion" rows="3" placeholder="Descripción detallada del aviso..." required></textarea>
+        <button type="submit" class="btn btn-primary">Generar bloque JSON</button>
+      </form>
+      <pre id="salidaJson" class="codigo-salida">// Aquí aparecerá tu bloque JSON listo para copiar</pre>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
