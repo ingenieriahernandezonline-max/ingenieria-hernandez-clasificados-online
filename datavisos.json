@@ -15,6 +15,24 @@
     { "slug": "ropa-calzado", "nombre": "Ropa, Calzado y Accesorios" },
     { "slug": "otros-clasificados", "nombre": "Otros Clasificados" }
   ],
+  "jas_por_municipio": {
+    "Medellín": [
+      {
+        "codigo": "JAS-MED-01",
+        "nombre": "JAS Principal Medellín",
+        "sector": "Centro / Comuna 10",
+        "activo": true
+      }
+    ],
+    "Bello": [
+      {
+        "codigo": "JAS-BEL-01",
+        "nombre": "JAS Sector Bello",
+        "sector": "Zona Urbana",
+        "activo": true
+      }
+    ]
+  },
   "avisos": [
     {
       "id": 1,
@@ -22,50 +40,15 @@
       "destacado": true,
       "categoria": "internet-antenas-redes",
       "subcategoria": "Módems y Routers 5G",
-      "titulo": "Router Módem 5G Libre Multioperador + Bono Datos",
-      "descripcion": "Módem 5G libre para todos los operadores en Colombia, alta velocidad residencial y portátil. Envíos a todo el país.",
+      "titulo": "Router Módem 5G Libre Multioperador + Bono Datos - Medellín",
+      "descripcion": "Módem 5G libre para todos los operadores en Colombia, alta velocidad residencial y portátil. Disponible en Medellín (JAS-MED-01).",
       "precio": 0,
       "moneda": "COP",
       "negociable": true,
       "condicion": "Nuevo",
       "ciudad": "Medellín",
       "departamento": "Antioquia",
-      "whatsapp": "573504330218",
-      "imagen": "",
-      "fecha_publicacion": "2026-12-15"
-    },
-    {
-      "id": 2,
-      "activo": true,
-      "destacado": true,
-      "categoria": "servicios-tecnicos",
-      "subcategoria": "Soporte Starlink y Telecomunicaciones",
-      "titulo": "Activación, Optimización y Soporte Técnico Starlink Colombia",
-      "descripcion": "Configuración avanzada, activación remota o presencial y optimización de señal Starlink en Medellín y toda Colombia.",
-      "precio": 0,
-      "moneda": "COP",
-      "negociable": true,
-      "condicion": "Servicio",
-      "ciudad": "Medellín",
-      "departamento": "Antioquia",
-      "whatsapp": "573504330218",
-      "imagen": "",
-      "fecha_publicacion": "2026-12-15"
-    },
-    {
-      "id": 3,
-      "activo": true,
-      "destacado": false,
-      "categoria": "celulares-telefonia",
-      "subcategoria": "Smartphones",
-      "titulo": "Ejemplo: Celular Samsung Galaxy 5G Libre",
-      "descripcion": "Equipo libre de fábrica, doble SIM, perfecto estado. Entrega inmediata o envío asegurado.",
-      "precio": 850000,
-      "moneda": "COP",
-      "negociable": true,
-      "condicion": "Usado",
-      "ciudad": "Medellín",
-      "departamento": "Antioquia",
+      "jas": "JAS-MED-01",
       "whatsapp": "573504330218",
       "imagen": "",
       "fecha_publicacion": "2026-12-15"
