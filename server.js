@@ -6,16 +6,26 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Variables de entorno en Render:
-// GEMINI_API_KEY
-// OPENROUTESERVICE_API_KEY (opcional)
-// RENDER_EXTERNAL_URL (opcional, si quieres forzar la URL pública)
+// GITHUB_TOKEN -> Token personal de GitHub con permiso Contents: Read & Write
+// GITHUB_REPO -> "ingenieriahernandezonline-max/ingenieria-hernandez-clasificados-online"
+// GITHUB_BRANCH -> "main"
+// GITHUB_FILE_PATH -> "datavisos.json"
+// GEMINI_API_KEY -> Tu API key de Gemini
+// GEMINI_MODEL -> "gemini-2.5-flash" (recomendado)
+// OPENROUTESERVICE_API_KEY -> (opcional)
+// RENDER_EXTERNAL_URL -> (opcional)
+
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN || "";
+const GITHUB_REPO =
+  process.env.GITHUB_REPO ||
+  "ingenieriahernandezonline-max/ingenieria-hernandez-clasificados-online";
+const GITHUB_BRANCH = process.env.GITHUB_BRANCH || "main";
+const GITHUB_FILE_PATH = process.env.GITHUB_FILE_PATH || "datavisos.json";
+const ARCHIVO_LOCAL = path.join(__dirname, "datavisos.json");
 
 app.use(express.json({ limit: "25mb" }));
 app.use(express.static(path.join(__dirname)));
 
-const ARCHIVO_AVISOS = process.env.AVISOS_FILE || "/tmp/avisos_v2.json";
-
-// Catálogo de categorías estilo Locanto con guía desplegable ("qué categorías" y "por qué")
 const CATEGORIAS_LOCANTO = [
   {
     id: "compraventa-celulares-tablets",
@@ -117,7 +127,6 @@ const CATEGORIAS_LOCANTO = [
   }
 ];
 
-// Las 4 fotos de la raíz del repositorio en orden invertido (4 -> 1 y 1 -> 4)
 const AVISOS_INICIALES = [
   {
     id: "aviso-destacado-1",
@@ -185,29 +194,120 @@ const AVISOS_INICIALES = [
   }
 ];
 
-function leerAvisos() {
+function leerAvisosLocal() {
   try {
-    if (!fs.existsSync(ARCHIVO_AVISOS)) {
-      fs.writeFileSync(ARCHIVO_AVISOS, JSON.stringify(AVISOS_INICIALES, null, 2), "utf8");
-      return [...AVISOS_INICIALES];
+    if (fs.existsSync(ARCHIVO_LOCAL)) {
+      const contenido = fs.readFileSync(ARCHIVO_LOCAL, "utf8");
+      const parsed = JSON.parse(contenido);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
     }
-    const contenido = fs.readFileSync(ARCHIVO_AVISOS, "utf8");
-    const parsed = JSON.parse(contenido);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...AVISOS_INICIALES];
   } catch (err) {
-    console.warn("No se pudo leer el archivo de avisos, usando iniciales:", err.message);
-    return [...AVISOS_INICIALES];
+    console.warn("No se pudo leer datavisos.json local:", err.message);
+  }
+  return [...AVISOS_INICIALES];
+}
+
+function guardarAvisosLocal(lista) {
+  try {
+    fs.writeFileSync(ARCHIVO_LOCAL, JSON.stringify(lista, null, 2), "utf8");
+  } catch (err) {
+    console.warn("No se pudo actualizar copia local:", err.message);
   }
 }
 
-function guardarAvisos(lista) {
-  try {
-    fs.writeFileSync(ARCHIVO_AVISOS, JSON.stringify(lista, null, 2), "utf8");
-    return true;
-  } catch (err) {
-    console.error("Error guardando avisos:", err.message);
-    return false;
+async function obtenerEstadoGitHub() {
+  if (!GITHUB_TOKEN) return null;
+
+  const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_FILE_PATH}?ref=${encodeURIComponent(
+    GITHUB_BRANCH
+  )}`;
+
+  const resp = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${GITHUB_TOKEN}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "Ingenieria-Hernandez-Clasificados"
+    }
+  });
+
+  if (resp.status === 404) {
+    return { sha: null, avisos: leerAvisosLocal() };
   }
+
+  if (!resp.ok) {
+    const detalle = await resp.text();
+    throw new Error(`Error leyendo GitHub (${resp.status}): ${detalle}`);
+  }
+
+  const data = await resp.json();
+  const textoDecodificado = Buffer.from(data.content || "", "base64").toString("utf8");
+  const parsed = JSON.parse(textoDecodificado);
+
+  return {
+    sha: data.sha,
+    avisos: Array.isArray(parsed) && parsed.length > 0 ? parsed : leerAvisosLocal()
+  };
+}
+
+async function leerAvisos() {
+  if (GITHUB_TOKEN) {
+    try {
+      const estado = await obtenerEstadoGitHub();
+      if (estado && Array.isArray(estado.avisos)) {
+        guardarAvisosLocal(estado.avisos);
+        return estado.avisos;
+      }
+    } catch (err) {
+      console.warn("Fallo lectura desde GitHub, usando copia local:", err.message);
+    }
+  }
+  return leerAvisosLocal();
+}
+
+async function guardarAvisos(lista, mensajeCommit = "Publicar nuevo aviso clasificado") {
+  guardarAvisosLocal(lista);
+
+  if (!GITHUB_TOKEN) {
+    console.warn("GITHUB_TOKEN no configurado: guardado solo localmente (efímero en Render).");
+    return { ok: true, persistenteGitHub: false };
+  }
+
+  const estadoActual = await obtenerEstadoGitHub();
+  const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_FILE_PATH}`;
+  const contenidoBase64 = Buffer.from(JSON.stringify(lista, null, 2), "utf8").toString(
+    "base64"
+  );
+
+  const body = {
+    message: mensajeCommit,
+    content: contenidoBase64,
+    branch: GITHUB_BRANCH
+  };
+  if (estadoActual && estadoActual.sha) {
+    body.sha = estadoActual.sha;
+  }
+
+  const resp = await fetch(url, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${GITHUB_TOKEN}`,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "Ingenieria-Hernandez-Clasificados"
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!resp.ok) {
+    const detalle = await resp.text();
+    throw new Error(`Error guardando en GitHub (${resp.status}): ${detalle}`);
+  }
+
+  return { ok: true, persistenteGitHub: true };
 }
 
 app.get("/api/categorias", (req, res) => {
@@ -218,9 +318,7 @@ app.get("/robots.txt", (req, res) => {
   const protocolo = req.headers["x-forwarded-proto"] || req.protocol || "https";
   const host = req.headers.host;
   res.type("text/plain");
-  res.send(
-    `User-agent: *\nAllow: /\nSitemap: ${protocolo}://${host}/sitemap.xml`
-  );
+  res.send(`User-agent: *\nAllow: /\nSitemap: ${protocolo}://${host}/sitemap.xml`);
 });
 
 app.get("/sitemap.xml", (req, res) => {
@@ -239,13 +337,14 @@ app.get("/sitemap.xml", (req, res) => {
 </urlset>`);
 });
 
-app.get("/api/avisos", (req, res) => {
+app.get("/api/avisos", async (req, res) => {
   const { categoria = "", ciudad = "", q = "" } = req.query || {};
   const filtroCat = String(categoria).trim().toLowerCase();
   const filtroCiudad = String(ciudad).trim().toLowerCase();
   const filtroQ = String(q).trim().toLowerCase();
 
-  const avisos = leerAvisos().filter((aviso) => {
+  const listaCompleta = await leerAvisos();
+  const avisos = listaCompleta.filter((aviso) => {
     const matchCat =
       !filtroCat ||
       filtroCat === "todas" ||
@@ -271,59 +370,76 @@ app.get("/api/avisos", (req, res) => {
   res.json({ avisos });
 });
 
-app.post("/api/avisos", (req, res) => {
-  const {
-    titulo = "",
-    categoria = "Comunidad, Mascotas y Varios",
-    subcategoria = "Clasificado General",
-    condicion = "Nuevo",
-    ciudad = "Medellín",
-    precio = "",
-    descripcion = "",
-    imagen = "",
-    telefono = "3504330218",
-    hashtags = []
-  } = req.body || {};
+app.post("/api/avisos", async (req, res) => {
+  try {
+    const {
+      titulo = "",
+      categoria = "Comunidad, Mascotas y Varios",
+      subcategoria = "Clasificado General",
+      condicion = "Nuevo",
+      ciudad = "Medellín",
+      precio = "",
+      descripcion = "",
+      imagen = "",
+      telefono = "3504330218",
+      hashtags = []
+    } = req.body || {};
 
-  if (!String(titulo).trim() || !String(descripcion).trim()) {
-    return res.status(400).json({
-      error: "El título y la descripción del aviso son obligatorios."
+    if (!String(titulo).trim() || !String(descripcion).trim()) {
+      return res.status(400).json({
+        error: "El título y la descripción del aviso son obligatorios."
+      });
+    }
+
+    const precioNum = Number(String(precio).replace(/[^\d]/g, ""));
+    const precioTexto =
+      precioNum > 0
+        ? `$${precioNum.toLocaleString("es-CO")} COP`
+        : String(precio).trim() || "Consultar precio";
+
+    const ciudadLimpia = String(ciudad).trim() || "Medellín";
+
+    const nuevoAviso = {
+      id: `aviso-${Date.now()}`,
+      titulo: String(titulo).trim().slice(0, 90),
+      categoria: String(categoria).trim() || "Comunidad, Mascotas y Varios",
+      subcategoria: String(subcategoria).trim().slice(0, 50) || "Clasificado",
+      condicion: String(condicion).trim() || "Nuevo",
+      ciudad: ciudadLimpia,
+      ubicacionValidada: `${ciudadLimpia}, Colombia`,
+      precioTexto,
+      descripcion: String(descripcion).trim().slice(0, 400),
+      imagen: typeof imagen === "string" ? imagen : "",
+      telefono: String(telefono).trim() || "3504330218",
+      hashtags: Array.isArray(hashtags)
+        ? hashtags.slice(0, 5)
+        : String(hashtags)
+            .split(/[\s,]+/)
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .slice(0, 5),
+      fecha: new Date().toISOString().split("T")[0]
+    };
+
+    const actuales = await leerAvisos();
+    actuales.unshift(nuevoAviso);
+    const resultadoGuardado = await guardarAvisos(
+      actuales,
+      `Nuevo aviso (${ciudadLimpia}): ${nuevoAviso.titulo}`
+    );
+
+    return res.status(201).json({
+      ok: true,
+      aviso: nuevoAviso,
+      persistenteGitHub: resultadoGuardado.persistenteGitHub
+    });
+  } catch (err) {
+    console.error("Error al publicar aviso:", err.message);
+    return res.status(500).json({
+      error: "No se pudo guardar el aviso de forma permanente.",
+      detalle: err.message
     });
   }
-
-  const precioNum = Number(String(precio).replace(/[^\d]/g, ""));
-  const precioTexto =
-    precioNum > 0
-      ? `$${precioNum.toLocaleString("es-CO")} COP`
-      : String(precio).trim() || "Consultar precio";
-
-  const nuevoAviso = {
-    id: `aviso-${Date.now()}`,
-    titulo: String(titulo).trim().slice(0, 90),
-    categoria: String(categoria).trim() || "Comunidad, Mascotas y Varios",
-    subcategoria: String(subcategoria).trim().slice(0, 50) || "Clasificado",
-    condicion: String(condicion).trim() || "Nuevo",
-    ciudad: String(ciudad).trim() || "Medellín",
-    ubicacionValidada: `${String(ciudad).trim() || "Medellín"}, Colombia`,
-    precioTexto,
-    descripcion: String(descripcion).trim().slice(0, 400),
-    imagen: typeof imagen === "string" ? imagen : "",
-    telefono: String(telefono).trim() || "3504330218",
-    hashtags: Array.isArray(hashtags)
-      ? hashtags.slice(0, 5)
-      : String(hashtags)
-          .split(/[\s,]+/)
-          .map((t) => t.trim())
-          .filter(Boolean)
-          .slice(0, 5),
-    fecha: new Date().toISOString().split("T")[0]
-  };
-
-  const actuales = leerAvisos();
-  actuales.unshift(nuevoAviso);
-  guardarAvisos(actuales);
-
-  return res.status(201).json({ ok: true, aviso: nuevoAviso });
 });
 
 async function llamarGemini(prompt, imagenBase64, mimeType) {
@@ -332,7 +448,7 @@ async function llamarGemini(prompt, imagenBase64, mimeType) {
     throw new Error("Falta configurar GEMINI_API_KEY en Render");
   }
 
-  const modelo = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+  const modelo = process.env.GEMINI_MODEL || "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(
     apiKey
   )}`;
@@ -481,7 +597,7 @@ app.get("*", (req, res) => {
 });
 
 function iniciarRelojMantenerVivo() {
-  const intervaloMs = 10 * 60 * 1000; // Cada 10 minutos
+  const intervaloMs = 10 * 60 * 1000;
   const urlObjetivo =
     process.env.RENDER_EXTERNAL_URL ||
     process.env.KEEP_ALIVE_URL ||
