@@ -10,6 +10,7 @@ const PORT = process.env.PORT || 3000;
 // GITHUB_REPO -> "ingenieriahernandezonline-max/ingenieria-hernandez-clasificados-online"
 // GITHUB_BRANCH -> "main"
 // GITHUB_FILE_PATH -> "datavisos.json"
+// GITHUB_UPLOADS_DIR -> "uploads"
 // GEMINI_API_KEY -> Tu API key de Gemini
 // GEMINI_MODEL -> "gemini-2.5-flash" (recomendado)
 // OPENROUTESERVICE_API_KEY -> (opcional)
@@ -21,9 +22,18 @@ const GITHUB_REPO =
   "ingenieriahernandezonline-max/ingenieria-hernandez-clasificados-online";
 const GITHUB_BRANCH = process.env.GITHUB_BRANCH || "main";
 const GITHUB_FILE_PATH = process.env.GITHUB_FILE_PATH || "datavisos.json";
+const GITHUB_UPLOADS_DIR = (process.env.GITHUB_UPLOADS_DIR || "uploads").replace(
+  /^\/+|\/+$/g,
+  ""
+);
 const ARCHIVO_LOCAL = path.join(__dirname, "datavisos.json");
+const CARPETA_UPLOADS_LOCAL = path.join(__dirname, GITHUB_UPLOADS_DIR);
 
-app.use(express.json({ limit: "25mb" }));
+if (!fs.existsSync(CARPETA_UPLOADS_LOCAL)) {
+  fs.mkdirSync(CARPETA_UPLOADS_LOCAL, { recursive: true });
+}
+
+app.use(express.json({ limit: "10mb" }));
 app.use(express.static(path.join(__dirname)));
 
 const CATEGORIAS_LOCANTO = [
@@ -217,6 +227,105 @@ function guardarAvisosLocal(lista) {
   }
 }
 
+async function obtenerShaArchivoGitHub(rutaArchivo) {
+  if (!GITHUB_TOKEN) return null;
+
+  const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${rutaArchivo}?ref=${encodeURIComponent(
+    GITHUB_BRANCH
+  )}`;
+
+  const resp = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${GITHUB_TOKEN}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "Ingenieria-Hernandez-Clasificados"
+    }
+  });
+
+  if (resp.status === 404) {
+    return null;
+  }
+
+  if (!resp.ok) {
+    const detalle = await resp.text();
+    throw new Error(`Error consultando ${rutaArchivo} en GitHub (${resp.status}): ${detalle}`);
+  }
+
+  const data = await resp.json();
+  return data.sha || null;
+}
+
+async function subirArchivoGitHub(rutaArchivo, bufferContenido, mensajeCommit) {
+  if (!GITHUB_TOKEN) {
+    return { persistenteGitHub: false };
+  }
+
+  const shaExistente = await obtenerShaArchivoGitHub(rutaArchivo);
+  const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${rutaArchivo}`;
+  const body = {
+    message: mensajeCommit,
+    content: bufferContenido.toString("base64"),
+    branch: GITHUB_BRANCH
+  };
+  if (shaExistente) {
+    body.sha = shaExistente;
+  }
+
+  const resp = await fetch(url, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${GITHUB_TOKEN}`,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "Ingenieria-Hernandez-Clasificados"
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!resp.ok) {
+    const detalle = await resp.text();
+    throw new Error(`Error subiendo ${rutaArchivo} a GitHub (${resp.status}): ${detalle}`);
+  }
+
+  return { persistenteGitHub: true };
+}
+
+async function guardarImagenSeparada(imagenEntrada, idAviso) {
+  const texto = String(imagenEntrada || "").trim();
+  if (!texto) return "";
+
+  const matchBase64 = texto.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+  if (!matchBase64) {
+    return texto;
+  }
+
+  const subtipo = matchBase64[1].toLowerCase();
+  const ext = subtipo === "png" ? "png" : subtipo === "webp" ? "webp" : "jpg";
+  const bufferImagen = Buffer.from(matchBase64[2], "base64");
+
+  if (!bufferImagen.length) {
+    return "";
+  }
+
+  const nombreArchivo = `${idAviso}.${ext}`;
+  const rutaRelativaRepo = `${GITHUB_UPLOADS_DIR}/${nombreArchivo}`;
+  const rutaDiscoLocal = path.join(CARPETA_UPLOADS_LOCAL, nombreArchivo);
+
+  fs.writeFileSync(rutaDiscoLocal, bufferImagen);
+
+  if (GITHUB_TOKEN) {
+    await subirArchivoGitHub(
+      rutaRelativaRepo,
+      bufferImagen,
+      `Subir foto de aviso ${nombreArchivo}`
+    );
+  }
+
+  return `/${GITHUB_UPLOADS_DIR}/${nombreArchivo}`;
+}
+
 async function obtenerEstadoGitHub() {
   if (!GITHUB_TOKEN) return null;
 
@@ -275,39 +384,8 @@ async function guardarAvisos(lista, mensajeCommit = "Publicar nuevo aviso clasif
     return { ok: true, persistenteGitHub: false };
   }
 
-  const estadoActual = await obtenerEstadoGitHub();
-  const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_FILE_PATH}`;
-  const contenidoBase64 = Buffer.from(JSON.stringify(lista, null, 2), "utf8").toString(
-    "base64"
-  );
-
-  const body = {
-    message: mensajeCommit,
-    content: contenidoBase64,
-    branch: GITHUB_BRANCH
-  };
-  if (estadoActual && estadoActual.sha) {
-    body.sha = estadoActual.sha;
-  }
-
-  const resp = await fetch(url, {
-    method: "PUT",
-    headers: {
-      Authorization: `Bearer ${GITHUB_TOKEN}`,
-      Accept: "application/vnd.github+json",
-      "Content-Type": "application/json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "Ingenieria-Hernandez-Clasificados"
-    },
-    body: JSON.stringify(body)
-  });
-
-  if (!resp.ok) {
-    const detalle = await resp.text();
-    throw new Error(`Error guardando en GitHub (${resp.status}): ${detalle}`);
-  }
-
-  return { ok: true, persistenteGitHub: true };
+  const bufferJson = Buffer.from(JSON.stringify(lista, null, 2), "utf8");
+  return await subirArchivoGitHub(GITHUB_FILE_PATH, bufferJson, mensajeCommit);
 }
 
 app.get("/api/categorias", (req, res) => {
@@ -377,19 +455,33 @@ app.post("/api/avisos", async (req, res) => {
       categoria = "Comunidad, Mascotas y Varios",
       subcategoria = "Clasificado General",
       condicion = "Nuevo",
-      ciudad = "Medellín",
+      ciudad = "",
       precio = "",
       descripcion = "",
       imagen = "",
-      telefono = "3504330218",
+      telefono = "",
       hashtags = []
     } = req.body || {};
 
-    if (!String(titulo).trim() || !String(descripcion).trim()) {
+    const tituloLimpio = String(titulo).trim();
+    const descLimpia = String(descripcion).trim();
+    const ciudadLimpia = String(ciudad).trim();
+    const telLimpio = String(telefono).trim();
+
+    if (!tituloLimpio || !descLimpia) {
       return res.status(400).json({
         error: "El título y la descripción del aviso son obligatorios."
       });
     }
+
+    if (!ciudadLimpia || !telLimpio) {
+      return res.status(400).json({
+        error: "La ciudad y el WhatsApp de contacto del anunciante son obligatorios."
+      });
+    }
+
+    const idAviso = `aviso-${Date.now()}`;
+    const rutaImagen = await guardarImagenSeparada(imagen, idAviso);
 
     const precioNum = Number(String(precio).replace(/[^\d]/g, ""));
     const precioTexto =
@@ -397,20 +489,18 @@ app.post("/api/avisos", async (req, res) => {
         ? `$${precioNum.toLocaleString("es-CO")} COP`
         : String(precio).trim() || "Consultar precio";
 
-    const ciudadLimpia = String(ciudad).trim() || "Medellín";
-
     const nuevoAviso = {
-      id: `aviso-${Date.now()}`,
-      titulo: String(titulo).trim().slice(0, 90),
+      id: idAviso,
+      titulo: tituloLimpio.slice(0, 90),
       categoria: String(categoria).trim() || "Comunidad, Mascotas y Varios",
       subcategoria: String(subcategoria).trim().slice(0, 50) || "Clasificado",
       condicion: String(condicion).trim() || "Nuevo",
       ciudad: ciudadLimpia,
       ubicacionValidada: `${ciudadLimpia}, Colombia`,
       precioTexto,
-      descripcion: String(descripcion).trim().slice(0, 400),
-      imagen: typeof imagen === "string" ? imagen : "",
-      telefono: String(telefono).trim() || "3504330218",
+      descripcion: descLimpia.slice(0, 400),
+      imagen: rutaImagen,
+      telefono: telLimpio,
       hashtags: Array.isArray(hashtags)
         ? hashtags.slice(0, 5)
         : String(hashtags)
@@ -509,15 +599,16 @@ async function llamarGemini(prompt, imagenBase64, mimeType) {
   };
 }
 
-async function consultarOpenRouteService(ciudad = "Medellín") {
+async function consultarOpenRouteService(ciudad = "Colombia") {
   const apiKey = process.env.OPENROUTESERVICE_API_KEY;
   if (!apiKey) {
     return null;
   }
 
+  const consulta = ciudad ? `${ciudad}, Colombia` : "Colombia";
   const url = `[https://api.openrouteservice.org/geocode/search?api_key=$](https://api.openrouteservice.org/geocode/search?api_key=$){encodeURIComponent(
     apiKey
-  )}&text=${encodeURIComponent(ciudad + ", Colombia")}&size=1`;
+  )}&text=${encodeURIComponent(consulta)}&size=1`;
 
   const respuesta = await fetch(url);
   if (!respuesta.ok) {
@@ -529,7 +620,7 @@ async function consultarOpenRouteService(ciudad = "Medellín") {
   const feature = data?.features?.[0];
   return {
     proveedor: "openrouteservice",
-    ubicacionValidada: feature?.properties?.label || `${ciudad}, Colombia`,
+    ubicacionValidada: feature?.properties?.label || consulta,
     coordenadas: feature?.geometry?.coordinates || null
   };
 }
@@ -539,8 +630,7 @@ app.post("/api/redactar-aviso", async (req, res) => {
     idea = "",
     categoria = "Comunidad, Mascotas y Varios",
     condicion = "Nuevo",
-    ciudad = "Medellín",
-    jas = "",
+    ciudad = "",
     precio = 0,
     imagenBase64 = "",
     mimeType = ""
@@ -558,18 +648,17 @@ Genera un JSON válido con exactamente estas claves:
 - "titulo": título individual, claro y comercial (máximo 75 caracteres).
 - "subcategoria": subcategoría corta acorde al producto o servicio.
 - "descripcion": descripción completa, honesta y persuasiva en español de Colombia (máximo 250 caracteres), sin inventar datos falsos.
-- "hashtags": arreglo de 3 a 5 hashtags relevantes (ej. ["#AntenasStarlink", "#Internet5G", "#Medellin", "#IngenieriaHernandez"]).
+- "hashtags": arreglo de 3 a 5 hashtags relevantes (ej. ["#AntenasStarlink", "#Internet5G", "#IngenieriaHernandez"]).
 
 Datos del aviso:
 - Idea base: ${idea || "Detectar directamente según la foto"}
 - Categoría: ${categoria}
 - Condición: ${condicion}
-- Municipio / Ciudad: ${ciudad}
-- JAS: ${jas || "No especificado"}
+- Municipio / Ciudad: ${ciudad || "Colombia"}
 - Precio COP: ${Number(precio) > 0 ? "$" + precio + " COP" : "Consultar precio"}`;
 
   let geoInfo = null;
-  if (process.env.OPENROUTESERVICE_API_KEY) {
+  if (process.env.OPENROUTESERVICE_API_KEY && ciudad) {
     try {
       geoInfo = await consultarOpenRouteService(ciudad);
     } catch (errGeo) {
