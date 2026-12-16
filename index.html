@@ -458,7 +458,7 @@
     <section id="publicar" class="creador-box">
       <h2>Publicar un aviso clasificado</h2>
       <p class="guia-ayuda">
-        Completa los datos, elige la categoría y sube tu foto desde el celular, tablet o PC (o pega un enlace de imagen). También puedes pedirle a la IA que redacte el título y la descripción.
+        Completa tus datos reales de contacto y ubicación, elige la categoría y sube tu foto desde el celular, tablet o PC (o pega un enlace de imagen). También puedes pedirle a la IA que redacte el título y la descripción.
       </p>
 
       <form id="formAviso" class="form-grid">
@@ -492,13 +492,13 @@
         </div>
 
         <div>
-          <label for="inpCiudad"><strong>Ciudad o municipio</strong></label>
-          <input type="text" id="inpCiudad" placeholder="Medellín" value="Medellín" />
+          <label for="inpCiudad"><strong>Ciudad o municipio *</strong></label>
+          <input type="text" id="inpCiudad" placeholder="Ej. Bogotá, Cali, Barranquilla, Medellín..." required />
         </div>
 
         <div class="span-full">
-          <label for="inpWhatsapp"><strong>WhatsApp de contacto</strong></label>
-          <input type="text" id="inpWhatsapp" placeholder="573504330218" value="573504330218" />
+          <label for="inpWhatsapp"><strong>WhatsApp de contacto *</strong></label>
+          <input type="text" id="inpWhatsapp" placeholder="Ej. 573001234567" required />
         </div>
 
         <div class="span-full foto-panel">
@@ -566,14 +566,14 @@
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            const maxW = 900;
+            const maxW = 600;
             const scale = img.width > maxW ? maxW / img.width : 1;
             const canvas = document.createElement("canvas");
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.68);
             resolve({
               dataUrl,
               base64: dataUrl.split(",")[1] || "",
@@ -688,8 +688,8 @@
       }
 
       avisos.forEach((aviso) => {
-        const telLimpio = String(aviso.telefono || "573504330218").replace(/[^\d]/g, "");
-        const telWa = telLimpio.startsWith("57") ? telLimpio : `57${telLimpio}`;
+        const telLimpio = String(aviso.telefono || "").replace(/[^\d]/g, "");
+        const telWa = telLimpio ? (telLimpio.startsWith("57") ? telLimpio : `57${telLimpio}`) : "";
         const textoWa = encodeURIComponent(`Hola, vi tu aviso "${aviso.titulo}" en Ingeniería Hernández Clasificados.`);
 
         const card = document.createElement("article");
@@ -698,6 +698,10 @@
         const imgBlock = aviso.imagen
           ? `<img src="${escapeHtml(aviso.imagen)}" alt="${escapeHtml(aviso.titulo)}" loading="lazy" />`
           : `<div class="sin-foto">Sin foto adjunta</div>`;
+
+        const waBtn = telWa
+          ? `<a class="btn btn-whatsapp btn-mini" href="https://wa.me/${telWa}?text=${textoWa}" target="_blank" rel="noopener">WhatsApp</a>`
+          : `<span>Sin WhatsApp</span>`;
 
         card.innerHTML = `
           <div class="aviso-img-box">${imgBlock}</div>
@@ -711,7 +715,7 @@
             <p class="aviso-desc">${escapeHtml(aviso.descripcion)}</p>
             <div class="aviso-footer">
               <span>${escapeHtml(aviso.condicion || "Disponible")} · ${escapeHtml(aviso.fecha || "")}</span>
-              <a class="btn btn-whatsapp btn-mini" href="https://wa.me/${telWa}?text=${textoWa}" target="_blank" rel="noopener">WhatsApp</a>
+              ${waBtn}
             </div>
           </div>
         `;
@@ -772,7 +776,7 @@
             idea,
             categoria: inpCategoria.value,
             condicion: document.getElementById("inpCondicion").value,
-            ciudad: document.getElementById("inpCiudad").value || "Medellín",
+            ciudad: document.getElementById("inpCiudad").value.trim(),
             precio: document.getElementById("inpPrecio").value || 0,
             imagenBase64: imagenBase64Pura,
             mimeType: mimeTypeActual
@@ -800,6 +804,15 @@
 
     formAviso.addEventListener("submit", async (e) => {
       e.preventDefault();
+
+      const ciudadVal = document.getElementById("inpCiudad").value.trim();
+      const telVal = document.getElementById("inpWhatsapp").value.trim();
+
+      if (!ciudadVal || !telVal) {
+        estadoPublicacion.textContent = "Por favor escribe la ciudad y el WhatsApp de contacto del anunciante.";
+        return;
+      }
+
       estadoPublicacion.textContent = "Publicando aviso...";
 
       const payload = {
@@ -808,8 +821,8 @@
         subcategoria: document.getElementById("inpSubcategoria").value.trim(),
         precio: document.getElementById("inpPrecio").value,
         condicion: document.getElementById("inpCondicion").value,
-        ciudad: document.getElementById("inpCiudad").value.trim() || "Medellín",
-        telefono: document.getElementById("inpWhatsapp").value.trim() || "3504330218",
+        ciudad: ciudadVal,
+        telefono: telVal,
         descripcion: document.getElementById("inpDescripcion").value.trim(),
         imagen: imagenActualDataUrl
       };
@@ -827,8 +840,8 @@
         }
 
         formAviso.reset();
-        document.getElementById("inpCiudad").value = "Medellín";
-        document.getElementById("inpWhatsapp").value = "573504330218";
+        document.getElementById("inpCiudad").value = "";
+        document.getElementById("inpWhatsapp").value = "";
         imagenActualDataUrl = "";
         imagenBase64Pura = "";
         mimeTypeActual = "";
